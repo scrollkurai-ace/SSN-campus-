@@ -1,10 +1,21 @@
-import { useEffect, useRef, type MouseEvent as ReactMouseEvent, type PointerEvent, type ReactNode, type RefObject, type TouchEvent as ReactTouchEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent, type ReactNode, type RefObject, type TouchEvent as ReactTouchEvent } from 'react'
+import { isInsideOAT } from '../data/ssnMapLayout'
 import { useGame } from '../state/store'
 import { kindOf } from './drive'
 import { input, onInputCleared, press } from './input'
 import { interact } from './interaction'
 import { clamp, joystickVector } from './logic'
-import { checkBenchSeat, dismountBicycle, playerPose, playerStatus, setPlayerDance, standUp, togglePlayerDance, usePlayerState } from './state'
+import {
+  checkBenchSeat,
+  dismountBicycle,
+  playerPose,
+  playerStatus,
+  setPlayerDance,
+  standUp,
+  toggleMobileRun,
+  togglePlayerDance,
+  usePlayerState,
+} from './state'
 import './player.css'
 
 /** Finger travel for full speed, in CSS pixels. */
@@ -12,30 +23,18 @@ const REACH = 52
 /** Half the drawn base, kept inside the zone so it is never cut off by the screen edge. */
 const HALF = 62
 
-const OAT_CENTER_X = 122
-const OAT_CENTER_Z = 62
-const OAT_DANCE_RADIUS = 16
-
 function Joystick() {
   const zone = useRef<HTMLDivElement>(null)
   const base = useRef<HTMLDivElement>(null)
   const knob = useRef<HTMLDivElement>(null)
   const finger = useRef<{ id: number; x: number; y: number } | null>(null)
-  const rimSprint = useRef(false)
-
-  const setSprint = (on: boolean) => {
-    if (rimSprint.current === on) return
-    rimSprint.current = on
-    input.held.run = Math.max(0, input.held.run + (on ? 1 : -1))
-    base.current?.toggleAttribute('data-sprint', on)
-  }
 
   const release = () => {
     finger.current = null
-    setSprint(false)
     input.stick.x = input.stick.y = 0
     base.current?.style.removeProperty('transform')
     base.current?.removeAttribute('data-active')
+    base.current?.removeAttribute('data-sprint')
     knob.current?.style.removeProperty('transform')
   }
   useEffect(() => {
@@ -70,8 +69,8 @@ function Joystick() {
     const dy = e.clientY - f.y
     const dist = Math.hypot(dx, dy)
     joystickVector(input.stick, dx, dy, REACH)
-    // Outer-edge sprint/boost zone: pushing thumb past 92% radius engages sprint smoothly.
-    setSprint(dist >= REACH * 0.92)
+    // Visual rim glow at full pull only — never mutates input.held.run so the Run toggle stays 100% predictable!
+    base.current?.toggleAttribute('data-sprint', dist >= REACH * 0.92 && usePlayerState.getState().mobileRunActive)
     const k = Math.min(1, REACH / (dist || 1))
     knob.current.style.transform = `translate(${dx * k}px, ${dy * k}px)`
   }
@@ -115,30 +114,26 @@ export function dropClick(pointer: number) {
   window.addEventListener('pointerdown', clear, { capture: true, once: true })
 }
 
-/** Shared single-fire debounced tap props: stops bleed to canvas, works cleanly during multi-touch & on iOS/in-app webviews. */
+/**
+ * Single clean tap handler: fires ONCE on pointerdown (preventing double-toggles even on >260 ms thumb presses!).
+ * `onClick` runs strictly for keyboard activation (`e.detail === 0`). Stops bleed to canvas and joystick.
+ */
 function useTapHandlers(onPress: () => void, disabled = false) {
-  const lastFired = useRef(0)
-  const fire = () => {
-    if (disabled) return
-    const now = performance.now()
-    if (now - lastFired.current < 220) return
-    lastFired.current = now
-    onPress()
-  }
   return {
     onPointerDown: (e: PointerEvent) => {
       e.stopPropagation()
       if (disabled) return
       e.preventDefault()
       dropClick(e.pointerId)
-      fire()
+      onPress()
     },
+    onPointerUp: (e: PointerEvent) => { e.stopPropagation() },
     onTouchStart: (e: ReactTouchEvent) => { e.stopPropagation() },
     onTouchEnd: (e: ReactTouchEvent) => { e.stopPropagation() },
     onClick: (e: ReactMouseEvent) => {
       e.stopPropagation()
       if (disabled) return
-      if (e.detail === 0 || performance.now() - lastFired.current > 260) fire()
+      if (e.detail === 0) onPress()
     },
   }
 }
@@ -187,11 +182,7 @@ function Pill({
 }
 
 function RunToggleButton({ riding, running }: { riding: boolean; running: boolean }) {
-  const tap = useTapHandlers(() => {
-    const next = !usePlayerState.getState().runLocked
-    if (next && playerStatus.dancing) setPlayerDance(false)
-    usePlayerState.setState({ runLocked: next })
-  })
+  const tap = useTapHandlers(() => { toggleMobileRun() })
   return (
     <button
       type="button"
@@ -200,7 +191,7 @@ function RunToggleButton({ riding, running }: { riding: boolean; running: boolea
       aria-pressed={running}
       {...tap}
     >
-      {riding ? (running ? 'Sprinting' : 'Sprint') : (running ? 'Running' : 'Run')}
+      {riding ? (running ? 'Sprint: ON' : 'Sprint') : (running ? 'Run: ON' : 'Run')}
     </button>
   )
 }
@@ -242,42 +233,45 @@ export function TouchControls() {
   const touch = usePlayerState((s) => s.touch)
   const blocked = usePlayerState((s) => s.inputBlocked)
   const prompt = usePlayerState((s) => s.prompt)
-  const running = usePlayerState((s) => s.runLocked)
+  const running = usePlayerState((s) => s.mobileRunActive)
   const sitting = usePlayerState((s) => s.sitting)
   const riding = usePlayerState((s) => s.riding !== null)
   const scooter = usePlayerState((s) => s.riding !== null && kindOf(s.riding) === 'scooter')
   const view = useGame((s) => s.view)
-  const danceBtnRef = useRef<HTMLButtonElement>(null)
+  const [inOat, setInOat] = useState(false)
+  const [dancing, setDancingState] = useState(false)
   const sitBtnRef = useRef<HTMLButtonElement>(null)
 
-  // Highlight Dance near OAT DJ Night / while active & highlight Sit near an empty bench without React re-renders.
+  // Strictly track exact OAT interior bounds (stage, floor, seating — excludes outside roads).
+  // Automatically stops dancing & hides the button when stepping out of OAT.
   useEffect(() => {
-    if (!touch || blocked) return
+    if (!touch || blocked) {
+      setInOat(false)
+      setDancingState(false)
+      return
+    }
     const sync = () => {
-      const dist = Math.hypot(playerPose.position.x - OAT_CENTER_X, playerPose.position.z - OAT_CENTER_Z)
-      const nearOat = dist <= OAT_DANCE_RADIUS
-      const el = danceBtnRef.current
-      if (el) {
-        el.toggleAttribute('data-oat', nearOat)
-        el.setAttribute('aria-pressed', String(playerStatus.dancing))
-        el.textContent = playerStatus.dancing ? 'Stop Dancing' : nearOat ? 'Dance ♪' : 'Dance'
-      }
+      const inside = isInsideOAT(playerPose.position.x, playerPose.position.z)
+      if (!inside && playerStatus.dancing) setPlayerDance(false)
+      const nowDancing = inside && playerStatus.dancing
+      setInOat((prev) => (prev === inside ? prev : inside))
+      setDancingState((prev) => (prev === nowDancing ? prev : nowDancing))
       const sitEl = sitBtnRef.current
       if (sitEl) {
         const near = !sitting && !riding && checkBenchSeat(playerPose.position.x, playerPose.position.y, playerPose.position.z) !== null
         sitEl.toggleAttribute('data-near', near)
-        sitEl.textContent = near ? 'Sit' : 'Sit (C)'
+        sitEl.textContent = 'Sit'
       }
     }
     sync()
-    const timer = window.setInterval(sync, 200)
+    const timer = window.setInterval(sync, 180)
     return () => window.clearInterval(timer)
   }, [touch, blocked, sitting, riding])
 
   if (!touch || blocked) return null
   const nearVehicle = !riding && prompt !== null && (prompt.id.startsWith('bicycle:') || prompt.id.startsWith('ride:'))
   const mountLabel = prompt?.id.startsWith('bicycle:') ? 'Ride Bicycle' : 'Ride Scooter'
-  const leaveLabel = sitting ? 'Stand Up' : scooter ? 'Get Off' : 'Get Off'
+  const showDance = inOat || dancing
 
   return (
     <div className="pl-controls" onContextMenu={(e) => e.preventDefault()}>
@@ -293,7 +287,7 @@ export function TouchControls() {
         )}
         {riding && (
           <Pill
-            label={leaveLabel}
+            label="Get Off"
             ariaLabel={scooter ? 'Get off scooter' : 'Get off bicycle'}
             className="pl-dismount"
             onPress={dismountBicycle}
@@ -307,25 +301,22 @@ export function TouchControls() {
             onPress={standUp}
           />
         )}
-        <Pill
-          btnRef={danceBtnRef}
-          label="Dance"
-          ariaLabel="Toggle dance"
-          className="pl-dance"
-          pressed={false}
-          onPress={() => {
-            const next = togglePlayerDance()
-            const el = danceBtnRef.current
-            if (el) {
-              el.setAttribute('aria-pressed', String(next))
-              el.textContent = next ? 'Stop Dancing' : el.hasAttribute('data-oat') ? 'Dance ♪' : 'Dance'
-            }
-          }}
-        />
+        {showDance && (
+          <Pill
+            label={dancing ? 'Stop Dancing' : 'Dance ♪'}
+            ariaLabel={dancing ? 'Stop dancing' : 'Dance at Open Air Theater'}
+            className="pl-dance"
+            pressed={dancing}
+            onPress={() => {
+              const next = togglePlayerDance()
+              setDancingState(next)
+            }}
+          />
+        )}
         {!sitting && !riding && (
           <Pill
             btnRef={sitBtnRef}
-            label="Sit (C)"
+            label="Sit"
             ariaLabel="Sit on bench or ground"
             className="pl-sit"
             onPress={() => press('sit')}

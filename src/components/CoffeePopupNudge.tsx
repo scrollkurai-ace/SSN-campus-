@@ -22,7 +22,8 @@ function canAutoShow(): boolean {
 /**
  * Gentle, nostalgia-first floating Coffee support nudge.
  * Triggers ONLY after 2.5 min exploring, 3+ landmarks visited, or completing Story Mode / Guided Tour.
- * Never overlaps any open modal, talk box, mini-game, card, lift menu, or active Sport HUD.
+ * On desktop/laptop it floats cleanly near the bottom center. On mobile/tablet it sits in the upper
+ * collision-free zone clear of the virtual joystick, Run, Jump, Dance, Sit, minimap, and top HUD.
  */
 export function CoffeePopupNudge() {
   const [visible, setVisible] = useState(false)
@@ -83,25 +84,58 @@ export function CoffeePopupNudge() {
 
   if (!visible || blocked) return null
 
+  const stop = (e: { stopPropagation: () => void }) => { e.stopPropagation() }
+
   const dismiss = () => {
     writeCoffeeStore({ dismissedAt: Date.now() })
     setVisible(false)
   }
 
   return (
-    <aside className="ssn-coffee-nudge" role="complementary" aria-label="Support Back at SSN">
-      <p>
-        Reliving your SSN days? <strong>☕ Grab me a coffee</strong> via UPI or Buy Me a Coffee to help keep this free, ad-free campus running.
-      </p>
+    <aside
+      className="ssn-coffee-nudge"
+      role="complementary"
+      aria-label="Support Back at SSN"
+      onPointerDown={stop}
+      onTouchStart={stop}
+      onTouchEnd={stop}
+      onClick={stop}
+    >
+      <div className="ssn-coffee-nudge-head">
+        <p>
+          Reliving your SSN days? <strong>☕ Grab me a coffee</strong> to keep this free, ad-free campus running.
+        </p>
+        <button
+          type="button"
+          className="ssn-coffee-nudge-x"
+          aria-label="Dismiss support message"
+          onPointerDown={stop}
+          onTouchStart={stop}
+          onTouchEnd={stop}
+          onClick={(e) => { e.stopPropagation(); dismiss() }}
+        >
+          ×
+        </button>
+      </div>
       <div className="ssn-coffee-nudge-btns">
         <button
           type="button"
           className="ssn-coffee-nudge-cta"
-          onClick={() => { setVisible(false); openCoffeeModal() }}
+          onPointerDown={stop}
+          onTouchStart={stop}
+          onTouchEnd={stop}
+          onClick={(e) => { e.stopPropagation(); setVisible(false); openCoffeeModal() }}
         >
           ☕ Grab a Coffee
         </button>
-        <button type="button" className="ssn-coffee-nudge-skip" onClick={dismiss}>
+        <button
+          type="button"
+          className="ssn-coffee-nudge-skip"
+          onPointerDown={stop}
+          onTouchStart={stop}
+          onTouchEnd={stop}
+          onClick={(e) => { e.stopPropagation(); dismiss() }}
+        >
           Maybe later
         </button>
       </div>

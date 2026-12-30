@@ -8,6 +8,6 @@ export { DRIVE, kindOf, ride, type RideKind } from './drive'
 export { registerInteractable, useInteractable, interact } from './interaction'
 export { blockInput, useBlockInput, clearInput } from './input'
 export {
-  dismountBicycle, mountBicycle, playerPose, prefersReducedMotion, setDriveCheck, setFloorCheck, setReducedMotion, sitAt, sitDown, standUp,
-  suspendPlayerCamera, teleport, togglePlayerDance, usePlayerState, useReducedMotion, type FloorCheck, type ParkedBicycle, type PlayerState,
+  dismountBicycle, mountBicycle, playerPose, prefersReducedMotion, setDriveCheck, setFloorCheck, setMobileRun, setReducedMotion, sitAt, sitDown, standUp,
+  suspendPlayerCamera, teleport, toggleMobileRun, togglePlayerDance, usePlayerState, useReducedMotion, type FloorCheck, type ParkedBicycle, type PlayerState,
 } from './state'

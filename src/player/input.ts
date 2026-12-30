@@ -58,7 +58,9 @@ export function clearInput() {
   for (const key in input.presses) input.presses[key as Press] = false
   input.stick.x = input.stick.y = 0
   input.lookX = input.lookY = input.zoom = 0
-  if (usePlayerState.getState().runLocked) usePlayerState.setState({ runLocked: false })
+  if (usePlayerState.getState().runLocked || usePlayerState.getState().mobileRunActive) {
+    usePlayerState.setState({ runLocked: false, mobileRunActive: false })
+  }
   clearListeners.forEach((listener) => listener())
 }
 

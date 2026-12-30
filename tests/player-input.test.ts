@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { blockInput, clearInput, input, keyDown, keyUp, onInputCleared, press, takePress } from '../src/player/input'
 import { interact, refreshPrompt, registerInteractable } from '../src/player/interaction'
-import { commands, playerStatus, setDanceListener, setPlayerDance, setReducedMotion, prefersReducedMotion, teleport, togglePlayerDance, usePlayerState } from '../src/player/state'
+import { isInsideOAT } from '../src/data/ssnMapLayout'
+import { commands, playerStatus, setDanceListener, setMobileRun, setPlayerDance, setReducedMotion, prefersReducedMotion, teleport, toggleMobileRun, togglePlayerDance, usePlayerState } from '../src/player/state'
 
 beforeEach(clearInput)
 const cleanup: (() => void)[] = []
@@ -113,4 +114,30 @@ test('togglePlayerDance syncs listener, stands up from bench, and dismounts vehi
   expect(togglePlayerDance()).toBe(false)
   expect(playerStatus.dancing).toBe(false)
   expect(seen).toEqual([true, false])
+})
+
+test('isInsideOAT matches stage/floor/seating and excludes surrounding asphalt roads', () => {
+  expect(isInsideOAT(122, 50)).toBe(true)
+  expect(isInsideOAT(122, 62)).toBe(true)
+  expect(isInsideOAT(104, 46)).toBe(true)
+  expect(isInsideOAT(140, 80)).toBe(true)
+  expect(isInsideOAT(150.5, 62)).toBe(false)
+  expect(isInsideOAT(122, 40.2)).toBe(false)
+  expect(isInsideOAT(103.5, 62)).toBe(false)
+  expect(isInsideOAT(140.5, 62)).toBe(false)
+  expect(isInsideOAT(0, 0)).toBe(false)
+})
+
+test('toggleMobileRun toggles mobileRunActive cleanly, cancels dance, and clears on clearInput', () => {
+  cleanup.push(() => { setMobileRun(false); setPlayerDance(false) })
+  setPlayerDance(true)
+  expect(toggleMobileRun()).toBe(true)
+  expect(usePlayerState.getState().mobileRunActive).toBe(true)
+  expect(usePlayerState.getState().runLocked).toBe(true)
+  expect(playerStatus.dancing).toBe(false)
+  clearInput()
+  expect(usePlayerState.getState().mobileRunActive).toBe(false)
+  expect(toggleMobileRun()).toBe(true)
+  expect(togglePlayerDance(true)).toBe(true)
+  expect(usePlayerState.getState().mobileRunActive).toBe(false)
 })

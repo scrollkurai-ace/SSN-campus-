@@ -222,6 +222,7 @@ export function CoffeeSupportModal({ onClose }: CoffeeSupportModalProps) {
       aria-label="Grab Me a Coffee — Keep SSN Online"
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onPointerDown={(e) => {
+        e.stopPropagation()
         if (e.target !== dialogRef.current) return
         const r = dialogRef.current!.getBoundingClientRect()
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
@@ -229,11 +230,22 @@ export function CoffeeSupportModal({ onClose }: CoffeeSupportModalProps) {
           onClose()
         }
       }}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
     >
       <div className="ssn-panel-in ssn-coffee-in">
         <header className="ssn-head">
           <h2>☕ Grab Me a Coffee — Keep SSN Online</h2>
-          <button type="button" className="ssn-close" onClick={onClose} aria-label="Close coffee support modal">
+          <button
+            type="button"
+            className="ssn-close"
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onTouchEnd={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onClose() }}
+            aria-label="Close coffee support modal"
+          >
             <span aria-hidden="true">×</span>
           </button>
         </header>
@@ -312,7 +324,13 @@ export function CoffeeSupportModal({ onClose }: CoffeeSupportModalProps) {
             <div className="ssn-coffee-actions">
               <div className="ssn-coffee-upi-row">
                 <code>{CREATOR_UPI_ID}</code>
-                <button type="button" className="ssn-coffee-copy" onClick={() => void handleCopy()}>
+                <button
+                  type="button"
+                  className="ssn-coffee-copy"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onTouchStart={(e) => e.stopPropagation()}
+                  onClick={(e) => { e.stopPropagation(); void handleCopy() }}
+                >
                   {copyToast ? 'Copied! ✓' : 'Copy UPI ID'}
                 </button>
               </div>

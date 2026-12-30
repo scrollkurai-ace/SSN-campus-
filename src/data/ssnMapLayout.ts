@@ -334,6 +334,12 @@ export const OAT_ANCHOR = {
   facing: 0,
 } as const
 
+/** Tight interior check covering the OAT stage, floor, and seating lawn — excludes outside asphalt roads. */
+export function isInsideOAT(x: number, z: number): boolean {
+  const b = OAT_ANCHOR.bbox
+  return x >= b.x0 && x <= b.x1 && z >= b.z0 && z <= b.z1
+}
+
 /** Mech Grounds — open grass/dirt evening cricket pitch right beside Mechanical & M.E Dept (clear of OSM buildings). */
 export const MECH_GROUNDS_ANCHOR = {
   id: 'mech-grounds',

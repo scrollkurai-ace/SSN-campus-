@@ -5,6 +5,7 @@ import {
 } from '@react-three/rapier'
 import { memo, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { PerspectiveCamera, Vector3, type Group } from 'three'
+import { isInsideOAT } from '../data/ssnMapLayout'
 import { setDancing, useSession } from '../game/session'
 import { useGame } from '../state/store'
 import type { P3 } from '../types'
@@ -174,7 +175,7 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
       live.heading = wrapAngle(live.seat.heading)
     }
     if (seat) clearPrompt()
-    usePlayerState.setState({ sitting: seat !== null, ...(seat !== null ? { runLocked: false } : {}) })
+    usePlayerState.setState({ sitting: seat !== null, ...(seat !== null ? { runLocked: false, mobileRunActive: false } : {}) })
   }
 
   /** Leaves the bicycle on whichever side has room. */
@@ -197,7 +198,7 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
     const spot = { position, heading: live.heading }
     live.bikeSpeed = 0
     ride.vx = ride.vz = 0
-    usePlayerState.setState({ riding: null, runLocked: false, parked: { ...parked, [id]: spot } })
+    usePlayerState.setState({ riding: null, runLocked: false, mobileRunActive: false, parked: { ...parked, [id]: spot } })
   }
 
   useEffect(() => {
@@ -233,7 +234,7 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
     if (commands.mount !== null) {
       if (usePlayerState.getState().sitting) setSeat(null)
       dismount()
-      usePlayerState.setState({ riding: commands.mount })
+      usePlayerState.setState({ riding: commands.mount, runLocked: false, mobileRunActive: false })
       commands.mount = null
       live.bikeSpeed = 0
       live.heading = live.camera.yaw
@@ -311,7 +312,9 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
     const axes = moveAxes(live.axes, input.held, input.stick)
     const want = cameraRelative(live.want, axes, live.camera.viewYaw)
     const push = Math.hypot(want.x, want.z)
-    const fast = ui.runLocked || input.held.run > 0
+    const desktopShiftHeld = input.held.run > 0
+    const wantRun = desktopShiftHeld || ui.mobileRunActive || ui.runLocked
+    const fast = wantRun
     if (ui.riding !== null) {
       takePress('jump')
       let goal = 0
@@ -332,7 +335,7 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
     }
     const sess = useSession.getState()
     const jumped = takePress('jump')
-    if ((jumped || Math.hypot(axes.x, axes.y) > 0.2) && (playerStatus.dancing || sess.dancing)) {
+    if ((playerStatus.dancing || sess.dancing) && (jumped || Math.hypot(axes.x, axes.y) > 0.2 || !isInsideOAT(live.at.x, live.at.z))) {
       setPlayerDance(false)
     }
     const boosted = Date.now() < Math.max(playerStatus.boostUntil, sess.mealBuffUntil)

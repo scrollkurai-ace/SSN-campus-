@@ -18,8 +18,10 @@ export interface PlayerState {
   pointerLocked: boolean
   /** True while any panel holds the input. */
   inputBlocked: boolean
-  /** Run toggle for the on-screen button. Keyboard running is hold-to-run. */
+  /** Run toggle for the on-screen mobile/tablet button. Keyboard running uses hold-to-run Shift. */
   runLocked: boolean
+  /** Explicit alias of mobile/tablet sprint toggle consumed alongside desktop Shift (`desktopShiftHeld || mobileRunActive`). */
+  mobileRunActive: boolean
   reducedMotion: boolean
 }
 
@@ -35,6 +37,7 @@ export const usePlayerState = create<PlayerState>()(() => ({
   pointerLocked: false,
   inputBlocked: false,
   runLocked: false,
+  mobileRunActive: false,
   reducedMotion: motionQuery?.matches ?? false,
 }))
 
@@ -151,13 +154,24 @@ export function setPlayerDance(dancing: boolean) {
   playerStatus.dancing = dancing
   danceListener?.(dancing)
 }
-/** Single source of truth for Dance (mobile pill, E prompt, G hotkey). Stands up / dismounts first so it never silently fails. */
+/** Sets or toggles the mobile/tablet Run/Sprint state (never affects desktop Shift). */
+export function setMobileRun(active: boolean) {
+  usePlayerState.setState({ mobileRunActive: active, runLocked: active })
+}
+export function toggleMobileRun(): boolean {
+  const next = !usePlayerState.getState().mobileRunActive
+  if (next && playerStatus.dancing) setPlayerDance(false)
+  setMobileRun(next)
+  return next
+}
+/** Single source of truth for Dance (mobile pill, E prompt, G hotkey). Stands up / dismounts / clears sprint first so it never silently fails. */
 export function togglePlayerDance(force?: boolean): boolean {
   const next = force ?? !playerStatus.dancing
   if (next) {
     const st = usePlayerState.getState()
     if (st.sitting) standUp()
     if (st.riding !== null) dismountBicycle()
+    if (st.mobileRunActive || st.runLocked) setMobileRun(false)
   }
   setPlayerDance(next)
   return next

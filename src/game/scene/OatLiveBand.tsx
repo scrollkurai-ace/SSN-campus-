@@ -6,7 +6,7 @@ import {
   MeshBasicMaterial, MeshStandardMaterial, Quaternion, SRGBColorSpace, Vector3,
   type Mesh,
 } from 'three'
-import { OAT_ANCHOR } from '../../data/ssnMapLayout'
+import { OAT_ANCHOR, isInsideOAT } from '../../data/ssnMapLayout'
 import { uiChime } from '../../env'
 import { Batch, BatchMesh, beam, kitUniforms, useKitClock } from '../../kit'
 import { makeCanvas } from '../../kit/textures'
@@ -285,7 +285,7 @@ export function OatLiveBand() {
       if (e.code !== 'KeyG' || e.repeat) return
       const ui = usePlayerState.getState(), sess = useSession.getState()
       if (ui.inputBlocked || sess.panel !== null || sess.talk !== null) return
-      if (Math.hypot(playerPose.position.x - FLOOR_CENTER[0], playerPose.position.z - FLOOR_CENTER[1]) < 16) {
+      if (isInsideOAT(playerPose.position.x, playerPose.position.z)) {
         toggleDance()
       }
     }
