@@ -143,7 +143,7 @@ export function Bicycle({ id, position, heading = 0, color = DEFAULT_COLOR }: Bi
     addCrank(m, crankAt)
   }), color), [color])
   useEffect(() => () => whole.dispose(), [whole])
-  useInteractable(busy ? null : { id: `bicycle:${id}`, position: at, radius: 1.7, label: 'Ride bicycle', onInteract: () => mountBicycle(id) })
+  useInteractable(busy ? null : { id: `bicycle:${id}`, position: at, radius: 3.2, label: 'Ride bicycle', onInteract: () => mountBicycle(id) })
   const mesh = useRef<Mesh>(null)
   useFrame(({ camera }) => { if (mesh.current) mesh.current.visible = Math.hypot(camera.position.x - at[0], camera.position.z - at[2]) < SEEN_WITHIN })
   if (ridden) return null

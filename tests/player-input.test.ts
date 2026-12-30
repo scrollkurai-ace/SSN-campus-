@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { blockInput, clearInput, input, keyDown, keyUp, onInputCleared, press, takePress } from '../src/player/input'
 import { interact, refreshPrompt, registerInteractable } from '../src/player/interaction'
-import { commands, setReducedMotion, prefersReducedMotion, teleport, usePlayerState } from '../src/player/state'
+import { commands, playerStatus, setDanceListener, setPlayerDance, setReducedMotion, prefersReducedMotion, teleport, togglePlayerDance, usePlayerState } from '../src/player/state'
 
 beforeEach(clearInput)
 const cleanup: (() => void)[] = []
@@ -93,4 +93,24 @@ test('reduced motion can be forced and handed back', () => {
   expect(prefersReducedMotion()).toBe(true)
   setReducedMotion(null)
   expect(prefersReducedMotion()).toBe(false)
+})
+
+test('togglePlayerDance syncs listener, stands up from bench, and dismounts vehicles cleanly', () => {
+  const seen: boolean[] = []
+  setDanceListener((next) => seen.push(next))
+  cleanup.push(() => {
+    setDanceListener(null)
+    setPlayerDance(false)
+    commands.stand = false
+    commands.dismount = false
+    usePlayerState.setState({ sitting: false, riding: null, runLocked: false })
+  })
+  usePlayerState.setState({ sitting: true, riding: 'scooter:gate' })
+  expect(togglePlayerDance(true)).toBe(true)
+  expect(playerStatus.dancing).toBe(true)
+  expect(commands.stand).toBe(true)
+  expect(commands.dismount).toBe(true)
+  expect(togglePlayerDance()).toBe(false)
+  expect(playerStatus.dancing).toBe(false)
+  expect(seen).toEqual([true, false])
 })

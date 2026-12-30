@@ -144,6 +144,23 @@ export const playerStatus = {
   eating: false,
   boostUntil: 0,
 }
-export function setPlayerDance(dancing: boolean) { playerStatus.dancing = dancing }
+type DanceListener = (dancing: boolean) => void
+let danceListener: DanceListener | null = null
+export function setDanceListener(fn: DanceListener | null) { danceListener = fn }
+export function setPlayerDance(dancing: boolean) {
+  playerStatus.dancing = dancing
+  danceListener?.(dancing)
+}
+/** Single source of truth for Dance (mobile pill, E prompt, G hotkey). Stands up / dismounts first so it never silently fails. */
+export function togglePlayerDance(force?: boolean): boolean {
+  const next = force ?? !playerStatus.dancing
+  if (next) {
+    const st = usePlayerState.getState()
+    if (st.sitting) standUp()
+    if (st.riding !== null) dismountBicycle()
+  }
+  setPlayerDance(next)
+  return next
+}
 export function setPlayerEating(eating: boolean) { playerStatus.eating = eating }
 export function setPlayerBoostUntil(untilMs: number) { playerStatus.boostUntil = untilMs }

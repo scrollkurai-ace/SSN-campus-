@@ -143,7 +143,9 @@ function ExitDashButton() {
       className="ssn-exit-dash"
       aria-label="Exit Campus Dash"
       onPointerDown={(e) => { e.stopPropagation() }}
-      onClick={exitCampusDash}
+      onTouchStart={(e) => { e.stopPropagation() }}
+      onTouchEnd={(e) => { e.stopPropagation() }}
+      onClick={(e) => { e.stopPropagation(); exitCampusDash() }}
     >
       ✕ Exit Dash
     </button>

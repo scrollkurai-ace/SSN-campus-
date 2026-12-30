@@ -54,7 +54,14 @@ export function Panel({ title, onClose, children, className = '', aside }: { tit
         <header className="ssn-head">
           <h2>{title}</h2>
           {aside}
-          <button type="button" className="ssn-close" onClick={onClose} aria-label={`Close ${title.toLowerCase()}`}><Icon name="close" /></button>
+          <button
+            type="button"
+            className="ssn-close"
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); onClose() }}
+            aria-label={`Close ${title.toLowerCase()}`}
+          ><Icon name="close" /></button>
         </header>
         <div className="ssn-body">{children}</div>
       </div>

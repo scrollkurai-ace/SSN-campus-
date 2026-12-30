@@ -12,7 +12,7 @@ import { Batch, BatchMesh, beam, kitUniforms, useKitClock } from '../../kit'
 import { makeCanvas } from '../../kit/textures'
 import { playerPose, prefersReducedMotion, registerInteractable, usePlayerState } from '../../player'
 import { AvatarRig } from '../../player/avatarRig'
-import { setPlayerDance } from '../../player/state'
+import { setPlayerDance, togglePlayerDance } from '../../player/state'
 import { useSave } from '../save'
 import { loopSeconds } from '../crowd/actors'
 import { CLIPS, CLIP_START, bakeClips } from '../crowd/clips'
@@ -266,11 +266,9 @@ export function OatLiveBand() {
     setDancing(false)
   }, [banner, band, confetti, crowd, spotGeo, spotMats])
 
-  // Player Dance toggle via E interactable or G hotkey inside OAT.
+  // Player Dance toggle via E interactable, G hotkey, or mobile Dance pill (single source of truth).
   const toggleDance = () => {
-    const next = !useSession.getState().dancing
-    setDancing(next)
-    setPlayerDance(next)
+    togglePlayerDance()
     uiChime('tap')
   }
   useEffect(() => registerInteractable({

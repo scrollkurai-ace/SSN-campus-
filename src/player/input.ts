@@ -158,7 +158,10 @@ export function attachInput(canvas: HTMLElement) {
   window.addEventListener('pagehide', clearInput, { signal })
   document.addEventListener('visibilitychange', () => { if (document.hidden) clearInput() }, { signal })
   window.addEventListener('pointerdown', (e) => {
-    const touch = e.pointerType === 'touch'
+    // Keep touch controls visible in DevTools mobile/tablet emulation (coarse pointer + touch points),
+    // while keeping desktop/laptop (pointer: fine, 0 touch points) strictly untouched.
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
+    const touch = e.pointerType === 'touch' || (coarse && navigator.maxTouchPoints > 0)
     if (touch !== usePlayerState.getState().touch) usePlayerState.setState({ touch })
   }, { signal, capture: true })
 

@@ -17,7 +17,7 @@ import { clearPrompt, interact, refreshPrompt } from './interaction'
 import { approachAngle, cameraRelative, clamp, damp, dampAngle, headingOf, moveAxes, wrapAngle } from './logic'
 import { CAPSULE, CENTRE, createMotor, RIDE, restMotor, stepMotor, teleportMotor, type Motor } from './motor'
 import { SEAT_HEIGHT, type AvatarPose } from './pose'
-import { checkBenchSeat, commands, isCameraSuspended, mayDrive, playerPose, playerStatus, setPlayerDance, usePlayerState, type Seat } from './state'
+import { checkBenchSeat, commands, isCameraSuspended, mayDrive, playerPose, playerStatus, setDanceListener, setPlayerDance, usePlayerState, type Seat } from './state'
 import { RiddenScooter } from './Vehicles'
 
 export const SPEED = { walk: 2.1, run: 5.2, bike: 6.8, bikeFast: 9.5 }
@@ -174,7 +174,7 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
       live.heading = wrapAngle(live.seat.heading)
     }
     if (seat) clearPrompt()
-    usePlayerState.setState({ sitting: seat !== null })
+    usePlayerState.setState({ sitting: seat !== null, ...(seat !== null ? { runLocked: false } : {}) })
   }
 
   /** Leaves the bicycle on whichever side has room. */
@@ -193,11 +193,19 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
     // Someone who gets off in mid-air must not leave the bicycle hanging there, or in the void beyond the ground.
     const bikeX = x + rightX * side, bikeZ = z + rightZ * side
     const drop = world.castRay(new rapier.Ray({ x: bikeX, y: y + 0.5, z: bikeZ }, { x: 0, y: -1, z: 0 }), 60, true, m.flags.still, undefined, m.collider)
-    const position: P3 = drop ? [bikeX, y + 0.5 - drop.timeOfImpact, bikeZ] : [live.safe.x, live.safe.y, live.safe.z]
+    const position: P3 = drop ? [bikeX, Math.max(0, y + 0.5 - drop.timeOfImpact), bikeZ] : [live.safe.x, live.safe.y, live.safe.z]
     const spot = { position, heading: live.heading }
     live.bikeSpeed = 0
-    usePlayerState.setState({ riding: null, parked: { ...parked, [id]: spot } })
+    ride.vx = ride.vz = 0
+    usePlayerState.setState({ riding: null, runLocked: false, parked: { ...parked, [id]: spot } })
   }
+
+  useEffect(() => {
+    setDanceListener((next) => {
+      if (useSession.getState().dancing !== next) setDancing(next)
+    })
+    return () => setDanceListener(null)
+  }, [])
 
   const runCommands = () => {
     if (commands.teleport) {
@@ -326,7 +334,6 @@ export function Player({ spawn = [0, 0, 0], heading = 0, resume = true }: Player
     const jumped = takePress('jump')
     if ((jumped || Math.hypot(axes.x, axes.y) > 0.2) && (playerStatus.dancing || sess.dancing)) {
       setPlayerDance(false)
-      if (sess.dancing) setDancing(false)
     }
     const boosted = Date.now() < Math.max(playerStatus.boostUntil, sess.mealBuffUntil)
     const speed = (fast ? SPEED.run : SPEED.walk) * (boosted ? 1.28 : 1)

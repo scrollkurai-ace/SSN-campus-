@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { uiChime } from '../../env'
 import { kindOf, playerPose, usePlayerState } from '../../player'
 import { checkBenchSeat } from '../../player/state'
 import { useGame } from '../../state/store'
@@ -154,8 +155,20 @@ export function Hud() {
   const size = short ? 80 : narrow ? 88 : 108
   return (
     <div ref={root} className="ssn-hud" onClickCapture={keepPlace}>
-      <div className="ssn-left"><Sign /><Place /></div>
-      <div className="ssn-right">
+      <div
+        className="ssn-left"
+        onPointerDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchEnd={(e) => e.stopPropagation()}
+      >
+        <Sign /><Place />
+      </div>
+      <div
+        className="ssn-right"
+        onPointerDown={(e) => e.stopPropagation()}
+        onTouchStart={(e) => e.stopPropagation()}
+        onTouchEnd={(e) => e.stopPropagation()}
+      >
         <button type="button" className="ssn-mini" onClick={() => show('map')} aria-label="Open the map"><MiniMap size={size} />{!touch && <kbd>M</kbd>}</button>
         <QuickTime />
         {narrow && (
@@ -172,7 +185,7 @@ export function Hud() {
         {(!narrow || menuOpen) && (
           <div className="ssn-keys" data-drawer={narrow ? '1' : undefined}>
             <button type="button" className="ssn-key ssn-key-coffee" onClick={() => { setMenuOpen(false); show('coffee') }} aria-label="Grab me a coffee" title="Grab me a coffee ☕"><span aria-hidden="true">☕</span></button>
-            <button type="button" className="ssn-key" onClick={() => setGame({ muted: !muted })} data-muted={muted || undefined} aria-pressed={muted} aria-label={muted ? 'Unmute sound' : 'Mute sound'} title={muted ? 'Unmute' : 'Mute'}><Icon name={muted ? 'mute' : 'sound'} /></button>
+            <button type="button" className="ssn-key" onClick={() => { const next = !muted; setGame({ muted: next }); if (!next) uiChime('tap') }} data-muted={muted || undefined} aria-pressed={muted} aria-label={muted ? 'Unmute sound' : 'Mute sound'} title={muted ? 'Unmute' : 'Mute'}><Icon name={muted ? 'mute' : 'sound'} /></button>
             <button type="button" className="ssn-key" onClick={() => { setMenuOpen(false); show('journal') }} aria-label={`Journal. Level ${level.number}, ${level.name}`} style={{ '--p': level.progress } as React.CSSProperties}><Icon name="journal" /><b>{level.number}</b></button>
             <button type="button" className="ssn-key" onClick={() => { setMenuOpen(false); show('options') }} aria-label="Options"><Icon name="options" /></button>
           </div>

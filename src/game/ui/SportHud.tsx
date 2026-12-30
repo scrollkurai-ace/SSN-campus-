@@ -29,13 +29,26 @@ export function SportHud() {
   const pct = hud.timingPct !== undefined ? Math.max(0, Math.min(100, hud.timingPct)) : null
 
   return (
-    <section className="ssn-sporthud" role="region" aria-label={hud.title}>
+    <section
+      className="ssn-sporthud"
+      role="region"
+      aria-label={hud.title}
+      onPointerDown={(e) => e.stopPropagation()}
+      onTouchStart={(e) => e.stopPropagation()}
+      onTouchEnd={(e) => e.stopPropagation()}
+    >
       <header className="ssn-sporthud-head">
         <div>
           <strong>{hud.title}</strong>
           <small>{hud.subtitle}</small>
         </div>
-        <button type="button" className="ssn-sporthud-x" onClick={closeActiveSport} aria-label="Close sport">
+        <button
+          type="button"
+          className="ssn-sporthud-x"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); closeActiveSport() }}
+          aria-label="Close sport"
+        >
           &times;
         </button>
       </header>
@@ -56,7 +69,12 @@ export function SportHud() {
       )}
 
       <div className="ssn-sporthud-actions">
-        <button type="button" className="ssn-sporthud-go" onClick={triggerSportAction}>
+        <button
+          type="button"
+          className="ssn-sporthud-go"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => { e.stopPropagation(); triggerSportAction() }}
+        >
           {hud.actionLabel} <kbd>Space</kbd>
         </button>
       </div>

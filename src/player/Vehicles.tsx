@@ -90,7 +90,7 @@ export function Scooter({ id, position, heading, color }: { id: string; position
   const at = left?.position ?? position
   const whole = useMemo(() => make(color, (m) => { addBody(m); addSteering(m); m.tube([-0.1, 0.2, 0.12], [-0.2, 0.01, 0.16], 0.012, METAL, 5) }), [color])
   useEffect(() => () => whole.dispose(), [whole])
-  useInteractable(busy ? null : { id: `ride:${id}`, position: at, radius: 2, label: 'Ride the scooter', onInteract: () => mountBicycle(id) })
+  useInteractable(busy ? null : { id: `ride:${id}`, position: at, radius: 3.4, label: 'Ride the scooter', onInteract: () => mountBicycle(id) })
   const mesh = useRef<Mesh>(null)
   useFrame(({ camera }) => { if (mesh.current) mesh.current.visible = Math.hypot(camera.position.x - at[0], camera.position.z - at[2]) < SEEN_WITHIN })
   if (ridden) return null
