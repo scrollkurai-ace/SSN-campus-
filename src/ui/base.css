@@ -1,0 +1,72 @@
+:root {
+  --cream: #f4f1ea;
+  --sand: #ebe5d8;
+  --ink: #121c2e;
+  --blue: #0b3d91;
+  --blue-deep: #072863;
+  --blue-bright: #1a5cc8;
+  --gold: #d99b26;
+  --gold-dark: #b87914;
+  --terracotta: #a5523f;
+  --font: "Segoe UI", "Helvetica Neue", system-ui, "Noto Sans Tamil", Arial, sans-serif;
+  color-scheme: light;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--cream);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body, #root { width: 100vw; height: 100dvh; margin: 0; overflow: hidden; }
+
+body {
+  overflow: hidden;
+  overscroll-behavior: none;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+button, input, select, textarea { font: inherit; }
+
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+.stage {
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(circle at 75% 22%, rgba(217, 155, 38, 0.24) 0%, transparent 44%),
+    linear-gradient(160deg, #072863 0%, #0b3d91 48%, #1a5cc8 76%, #ebe5d8 100%);
+}
+/* The SSN gradient stays until the live 3D campus canvas mounts. */
+.stage canvas { opacity: 0; transition: opacity 0.35s ease-out; }
+.stage[data-ready] canvas { opacity: 1; }
+.stage canvas { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+.notice {
+  height: 100%;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+}
+.notice > div { max-width: 34rem; }
+.notice h1 { margin: 0 0 0.75rem; font-size: clamp(1.5rem, 1.2rem + 1.5vw, 2.1rem); line-height: 1.2; text-wrap: balance; color: var(--blue); }
+.notice p, .notice ul { margin: 0 0 1rem; }
+.notice ul { padding-left: 1.2rem; }
+.notice button {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.notice button:hover { background: var(--blue-deep); }
+
+/* Less motion, from the device or from Options. No animation at all, rather than a very short one: some end hidden. */
+:root[data-calm] *, :root[data-calm] *::before, :root[data-calm] *::after { animation: none !important; transition: none !important; }
+
+/* Zoomed in with two fingers: let the same fingers zoom out again anywhere. */
+:root[data-zoomed] :is(.stage canvas, .pl-stick-zone, .pl-pad, .ssn-throw) { touch-action: pan-x pan-y pinch-zoom !important; }

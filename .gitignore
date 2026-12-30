@@ -1,0 +1,17 @@
+# Dependencies & build output
+node_modules
+dist
+.vercel
+
+# OS files
+.DS_Store
+
+# Environment files & secrets (keep .env.example committed)
+.env
+.env.local
+.env*
+!.env.example
+
+# Temporary logs & scratch outputs
+*.log
+scratch/

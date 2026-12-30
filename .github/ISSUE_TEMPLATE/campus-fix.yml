@@ -1,0 +1,29 @@
+name: Campus fix
+description: Something in SSN Campus World doesn't match your memory of Kalavakkam
+labels: [campus]
+body:
+  - type: markdown
+    attributes:
+      value: Please describe it in words. Don't post photos of people, private room numbers, official logos, or security details.
+  - type: input
+    id: place
+    attributes:
+      label: Where on campus is it?
+      placeholder: Clock Tower Park, east steps
+    validations: { required: true }
+  - type: textarea
+    id: real
+    attributes:
+      label: What is really there?
+      description: Colours, sizes, signs, and neighboring landmarks all help.
+    validations: { required: true }
+  - type: textarea
+    id: game
+    attributes:
+      label: What does the game show?
+  - type: dropdown
+    id: sure
+    attributes:
+      label: How sure are you?
+      options: [I visited recently, From my batch years, Someone told me]
+    validations: { required: true }

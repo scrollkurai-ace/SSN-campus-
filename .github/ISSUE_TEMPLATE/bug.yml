@@ -1,0 +1,21 @@
+name: Bug report
+description: The game broke, froze, or did something odd
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say where on campus you were and what you did just before.
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer, and browser
+      placeholder: Pixel 8, Chrome
+    validations: { required: true }
+  - type: dropdown
+    id: graphics
+    attributes:
+      label: Graphics setting (in Options)
+      options: [I don't know, Light, Balanced, Best]

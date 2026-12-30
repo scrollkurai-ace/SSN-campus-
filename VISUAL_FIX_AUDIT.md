@@ -1,0 +1,40 @@
+# Visual Fix Audit (`VISUAL_FIX_AUDIT.md`)
+
+**Date:** 2026-12-29  
+**Scope:** Full root-cause audit of `ru-campus-walk-main/src/{world,interiors,kit,env,stage,player}` before Phase 2 parallel repair.  
+**Preserved real-world corrections:** No fountain at OMR Main Gate (animated **Central Fountain** stays in Clock Tower Park between `CDC` and `Admin/Mech/M.E`), **`IT Department`** right beside **`CSE Department`** (1.4 m gap), **`Civil & EEE Department`** sharing one 5-storey building (`OSM rel/19682650`), modern concrete monolith Clock Tower (`clockY: 22.6`, 7 concentric steps, terracotta `r=14.4` apron).
+
+---
+
+## 1. Broken Geometry, Coplanar Z-Fighting & Grounding Bugs
+
+| # | Severity | File & Line | Root Cause | Repair Plan |
+| --- | --- | --- | --- | --- |
+| 1 | **CRITICAL** | `src/world/site/osmCampus.ts:42-48` | All **16 non-enterable primary buildings** (`Staff Quarters`, `Admin`, `CDC`, `CSE Annex`, `Mech Lab`, `GH 5`, `GH 2`, `GH 1W/E`, `UG/PG Mess`, `Tea/Juice/Store`, `LH 1/2`) extrude `stone` (`0..h`), `paint` top band (`h-0.75..h+0.15`), and `glass` window ribbon (`2.2..3.55`) from the **exact same `pts` polygon with `0.000 m` offset**, plus `concrete` roof (`h+0.14..h+0.28`) overlaps the top band (`h+0.15`). Base starts at `y = 0` with no `-0.2` foundation plinth. Mixed winding (`45` CW vs `11` CCW polygons). | Normalize every polygon to CCW, add `-0.20..0.15` stone foundation plinth, offset extruded bands/glass via outward polygon inflation (`+0.08 m` glass frame, `+0.10 m` cornice/spandrel, `+0.14 m` roof parapet overhang with zero overlap), and replace flat ribbons with stepped floor spandrels + recessed mullions. |
+| 2 | **CRITICAL** | `src/world/ssnShell.ts:99-131` | All **22 enterable buildings**: base accent stripe sits at `half + 0.03` with depth `0.06` (**back face flush at `half + 0.00`**), upper glass ribbon at `half + 0.04` depth `0.06` (**0.01 m gap → flickers at distance**), floor spandrel back face at `half + 0.01`, top fascia back face at `half - 0.02` (**inside wall**), and roof slab bottom at `H - 0.25` (**intersects top fascia**). | Push facade trim/frames cleanly proud: foundation plinth `-0.20..BASE` (`thickness: BASE + 0.20`), base plinth stripe `z = half + 0.08`, upper-floor framed window bays (recessed panes `half + 0.06`, mullions `half + 0.11`, sill/lintel `half + 0.14`), floor spandrels `half + 0.10`, top parapet/fascia `H..H+0.9` with overhanging cornice (`+0.22`), zero overlap with roof slab (`H..H+0.3`). Add balcony railings on `gents-hostel` & `ladies-hostel`. |
+| 3 | **HIGH** | `src/world/ssnShell.ts:153-161` | Portico `lampPool` quad renders at `y = 0.03` inside `batch.at([..., BASE, ...])` (`y = 0.18` floating above ground), and entrance step overlaps ground plane (`-BASE/2`, `BASE+0.02`). | Drop `lampPool` to `-BASE + 0.075` (`y = 0.075` world) and seat entrance step solidly `-0.20..0.00` into `y = 0` to `BASE`. |
+| 4 | **HIGH** | `src/world/site/osmRoads.ts:31-85` | Road bend square caps (`b.box(..., y - 0.005, ..., { omit: 'y' })`) place top faces at **exact `y`**, coplanar with both intersecting road quads → **wild corner flickering on every curved road**. Layer heights (`0.024 / 0.036 / 0.048 / 0.056 / 0.068 / 0.078`) don't match clean strict separation. | Replace square bend box with elevated disc/sub-layer (`y - 0.004` below ribbon) + enforce strict Y hierarchy: terrain `0.00`, paved roads `0.04` (`highway` `0.032`, `ring/primary` `0.042`), footpaths/plazas/boulevard/Alumni Ave `0.06`, markings/dashes/zebra/speed breakers `0.08` (lines `0.084`). |
+| 5 | **MEDIUM** | `src/world/site/shells.ts:21-40` | Parked SSN buses (`2.5` body, `2.54` stripe, `2.56` glass → `0.01–0.02 m` spacing) and OMR skyline towers (`+0.3` glass shell at 650 m) risk z-fighting. | Separate bus body/stripe/glass by `>= 0.06 m`, ground wheels cleanly at `y = 0`, widen skyline glass offset to `+0.8 m` with crisp floor bands & roof cap. |
+| 6 | **MEDIUM** | `src/world/site/walls.ts:15` & `gates.ts` & `tower.tsx` | Compound wall base starts at `0` instead of `-0.2`; gate piers start at `0` instead of `-0.2`; Clock Tower apron rings sit at `0.015 / 0.025 / 0.032`, lower than footpaths/roads (`0.04..0.06`), risking road ribbons cutting across the apron edge! | Ground walls/gates/benches `-0.20` below `y = 0`; lift Clock Tower terracotta outer apron base slightly above surrounding footpaths (`0.065` apron, `0.072` edge trim, `0.076` cardinal walk strips, concentric steps starting cleanly from `0.065`). |
+| 7 | **LOW** | `src/data/ssnRealMap.json` roads vs AABBs | `osm-road-525641240` clips `gh5` AABB edge; `osm-road-765659605/765659606` footways wrap inside circular `central-library` AABB. | Trim/offset `gh5` road visual segment outside the building footprint; footway ring stays under circular plinth apron without cutting inside interior walls. |
+
+---
+
+## 2. Lighting, Materials, Shadows & Camera Bugs
+
+| # | Severity | File & Line | Root Cause | Repair Plan |
+| --- | --- | --- | --- | --- |
+| 8 | **HIGH** | `src/stage/Stage.tsx:48` | `<Canvas shadows="percentage">` selects `PCFShadowMap`, not `PCFSoftShadowMap`. | Explicitly configure `shadows={THREE.PCFSoftShadowMap}` (or `gl.shadowMap.type = THREE.PCFSoftShadowMap` in `WatchContext`/onCreated). |
+| 9 | **HIGH** | `src/env/SunLight.tsx:82-84` & `src/env/quality.ts` | `shadow-normalBias` scales up to `0.075` on low/medium and `shadow-mapSize` is `4096` on high (`1024` on low). | Set `shadow-bias={-0.0004}`, `shadow-normalBias={0.03}`, `2048x2048` on medium/high (crisp & fast 60 FPS), widen frustum `shadowReach` (`56 / 75 / 95`) so campus landmarks never clip shadows, balanced `HemisphereLight` so shaded faces never crush pitch black. |
+| 10 | **HIGH** | `src/env/Environment.tsx` & `src/env/driver.ts` | `gl.toneMappingExposure` drifts with `env.exposure` instead of calibrated ~`1.05` ACESFilmic baseline; check `driver.ts` contrast on Morning/Golden/Night. | Clamp/calibrate `ACESFilmicToneMapping` around `1.05` base exposure (`env.exposure` centered so Morning/Golden/Night never blow out whites or crush shadows). |
+| 11 | **HIGH** | `src/player/camera.ts:8` & `src/stage/Stage.tsx:50` | `camera.ts` hardcodes `NEAR = 0.1` and overwrites `camera.near = 0.1` every frame; `Stage.tsx` sets `far = 2200` (ratio `22,000:1`, poor 24-bit depth precision → distant z-fighting!). | Set `camera.near = 0.25` and `camera.far = 1500` in **both** `Stage.tsx` and `camera.ts` (ratio `6,000:1` = **3.7× sharper depth precision** while still showing `SW_LAKE` + `Cricket Field` + `OMR` towers!). |
+| 12 | **MEDIUM** | `src/kit/materials.ts` | `paint` roughness `0.6`, `steel` `0.45/0.35`, `chrome` `0.28/0.6`, `water` `0.06/0.08`, `glass` `0.12`. Verify all procedural CanvasTextures are rich & matte/satin (`0.75–0.92` brick/concrete/asphalt/grass, `0.15–0.3` glass/water, `0.6–0.8` metalness for lamp posts/railings). | Dial `brick` `0.86`, `stone` `0.78`, `concrete` `0.84`, `plaster` `0.85`, `road` `0.84`, `approach` `0.82`, `asphalt` `0.88`, `grass`/`earth` `0.90`, `glass` `0.16`, `water` `0.18` + `metalness: 0.1`, `steel` `metalness: 0.68`, `chrome` `metalness: 0.8`. Enrich `textures.ts` grass/brick/stone/asphalt subtlety if flat. |
+
+---
+
+## 3. Collider Mismatches & Guardrails
+
+| # | Severity | File & Line | Root Cause | Repair Plan |
+| --- | --- | --- | --- | --- |
+| 13 | **HIGH** | `src/world/site/osmCampus.ts:51` | Colliders shrink bbox by `-0.4` and use rough AABBs for non-rect L/U-shaped footprints (`gh5` fill `0.60`, `gh2` `0.45`, `pg-mess` `0.45`, `cdc` `0.67`, `admin` `0.70`) — invisible barriers in courtyards! | Compute exact convex/segmented box collider or auto-synced `Box3` directly from the final built mesh/walls (and tight wall boxes on L-wings / `Box3` auto-sync helper in `ssnShell.ts` & `osmCampus.ts`). |
+| 14 | **MEDIUM** | `src/player/Player.tsx:26` | `FALL_LIMIT = -5` (request asks for `y < -3` auto-respawn safety net at Clock Tower). | Tighten `FALL_LIMIT = -3` and keep `WORLD_SAFETY_BOUNDS` + `ErrorBoundary` + `webglcontextlost`/`webglcontextrestored`. |

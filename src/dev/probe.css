@@ -1,0 +1,5 @@
+.dev { position: fixed; inset: 0; pointer-events: none; font-size: 13px; }
+.dev p { position: absolute; margin: 0; padding: 4px 10px; border-radius: 6px; background: rgb(28 24 21 / 0.78); color: #f5f0e8; font-variant-numeric: tabular-nums; }
+.dev p:first-child { left: 12px; top: 12px; }
+.dev .dev-prompt { left: 50%; bottom: 14%; transform: translateX(-50%); font-size: 16px; padding: 8px 14px; }
+.dev kbd { padding: 1px 7px; border-radius: 4px; background: #f5f0e8; color: #1c1815; font: inherit; font-weight: 700; }
